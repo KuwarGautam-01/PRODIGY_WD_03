@@ -1,0 +1,293 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronex – Tic Tac Toe</title>
+
+<style>
+:root{
+--bg:#0b0f1a;
+--card:#0f172a;
+--accent:#6366f1;
+--x:white;
+--o: yellow;
+}
+
+.light{
+--bg:#f5f7ff;
+--card:#ffffff;
+}
+
+*{box-sizing:border-box;font-family:system-ui}
+
+body{
+margin:0;
+height:100vh;
+background:radial-gradient(circle at top,var(--accent),var(--bg));
+display:flex;
+justify-content:center;
+align-items:center;
+color:white;
+}
+
+.container{
+background:rgba(255,255,255,.06);
+backdrop-filter:blur(30px);
+border-radius:30px;
+padding:25px;
+width:360px;
+box-shadow:0 40px 80px rgba(0,0,0,.6);
+text-align:center;
+}
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.toggle{
+background:none;
+border:none;
+font-size:22px;
+color:white;
+cursor:pointer;
+}
+
+.score{
+display:flex;
+justify-content:space-around;
+margin:10px 0;
+}
+
+.status{
+font-weight:600;
+letter-spacing:.5px;
+margin-top:10px;
+}
+
+.board{
+margin:20px auto;
+padding:10px;
+border-radius:20px;
+background:linear-gradient(145deg,#6366f1,#8b5cf6);
+box-shadow:0 0 40px rgba(99,102,241,.6);
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:12px;
+width:270px;
+}
+
+.cell{
+height:85px;
+border-radius:18px;
+border:none;
+font-size:46px;
+cursor:pointer;
+background:rgba(255,255,255,.08);
+backdrop-filter:blur(10px);
+box-shadow:inset 0 0 15px rgba(255,255,255,.1),0 15px 25px rgba(0,0,0,.6);
+transition:.2s;
+color:white;
+}
+
+.cell:hover{
+transform:translateY(-4px);
+background:rgba(255,255,255,.15);
+}
+
+.X{
+color:var(--x);
+text-shadow:0 0 15px var(--x);
+}
+
+.O{
+color:var(--o);
+text-shadow:0 0 15px var(--o);
+}
+
+.win{
+animation:pulse .6s infinite alternate;
+}
+
+@keyframes pulse{
+to{transform:scale(1.12)}
+}
+
+.main{
+margin-top:15px;
+padding:10px 22px;
+border-radius:12px;
+border:none;
+background:linear-gradient(135deg,#6366f1,#8b5cf6);
+color:white;
+font-weight:600;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<div class="header">
+<h2>Chronex</h2>
+<button class="toggle" onclick="theme()">🌙</button>
+</div>
+
+<div class="score">
+<div>X: <span id="sxEl">0</span></div>
+<div>O: <span id="soEl">0</span></div>
+<div>D: <span id="sdEl">0</span></div>
+</div>
+
+<div class="status" id="status">Your Turn</div>
+
+<div class="board" id="board"></div>
+
+<button class="main" onclick="reset()">Restart</button>
+</div>
+
+<audio id="tap" src="https://cdn.pixabay.com/audio/2022/03/15/audio_2fdd5c08b3.mp3"></audio>
+<audio id="winSound" src="https://cdn.pixabay.com/audio/2022/10/03/audio_9468b8c2c5.mp3"></audio>
+
+<script>
+const board=document.getElementById("board");
+const status=document.getElementById("status");
+const tap=document.getElementById("tap");
+const winSound=document.getElementById("winSound");
+
+const sxEl=document.getElementById("sxEl");
+const soEl=document.getElementById("soEl");
+const sdEl=document.getElementById("sdEl");
+
+let cells=[];
+let running=true;
+
+let sx=+localStorage.sx||0;
+let so=+localStorage.so||0;
+let sd=+localStorage.sd||0;
+
+sxEl.innerText=sx;
+soEl.innerText=so;
+sdEl.innerText=sd;
+
+const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+for(let i=0;i<9;i++){
+let b=document.createElement("button");
+b.className="cell";
+b.onclick=()=>play(i);
+board.appendChild(b);
+cells.push(b);
+}
+
+function play(i){
+if(!running||cells[i].textContent) return;
+tap.currentTime=0;
+tap.play();
+cells[i].textContent="X";
+cells[i].classList.add("X");
+check("X");
+if(running) setTimeout(ai,350);
+}
+
+function ai(){
+let empty=cells.map((c,i)=>c.textContent==""?i:null).filter(i=>i!=null);
+let pick=empty[Math.floor(Math.random()*empty.length)];
+cells[pick].textContent="O";
+cells[pick].classList.add("O");
+check("O");
+}
+
+function check(p){
+for(let w of wins){
+let[a,b,c]=w;
+if(cells[a].textContent==p&&cells[b].textContent==p&&cells[c].textContent==p){
+running=false;
+[cells[a],cells[b],cells[c]].forEach(x=>x.classList.add("win"));
+status.innerText=p+" Wins";
+winSound.play();
+p=="X"?sx++:so++;
+save();
+return;
+}
+}
+
+if(cells.every(c=>c.textContent)){
+status.innerText="Draw";
+sd++;
+save();
+running=false;
+}
+}
+
+function save(){
+sxEl.innerText=sx;
+soEl.innerText=so;
+sdEl.innerText=sd;
+localStorage.sx=sx;
+localStorage.so=so;
+localStorage.sd=sd;
+}
+
+function reset(){
+cells.forEach(c=>{
+c.textContent="";
+c.className="cell";
+});
+status.innerText="Your Turn";
+running=true;
+}
+
+function theme(){
+document.body.classList.toggle("light");
+localStorage.theme=document.body.classList.contains("light");
+}
+
+if(localStorage.theme=="true") document.body.classList.add("light");
+</script>
+
+</body>
+</html> -->
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+<div class="header">
+<h2>Tic Tac Toe</h2>
+<button class="toggle" onclick="theme()">🌙</button>
+</div>
+
+<div class="score">
+<div>X: <span id="sxEl">0</span></div>
+<div>O: <span id="soEl">0</span></div>
+<div>D: <span id="sdEl">0</span></div>
+</div>
+
+<div class="status" id="status">Your Turn</div>
+
+<div class="board" id="board"></div>
+
+<button class="main" onclick="reset()">Restart</button>
+</div>
+
+<audio id="tap" src="https://cdn.pixabay.com/audio/2022/03/15/audio_2fdd5c08b3.mp3"></audio>
+<audio id="winSound" src="https://cdn.pixabay.com/audio/2022/10/03/audio_9468b8c2c5.mp3"></audio>
+
+<script src="app.js"></script>
+</body>
+</html>
